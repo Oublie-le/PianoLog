@@ -213,39 +213,80 @@ struct SourceMenu: View {
     }
 }
 
+private struct PackChoices: View {
+    @ObservedObject var studio: Studio
+    // Keep the files pinned to the same release as the app's signed manifest.
+    private static let release = "https://github.com/Oublie-le/PianoLog/releases"
+    private static let packs: [String: BankCache.Pack] = {
+        guard let resources = Bundle.main.resourceURL else { return [:] }
+        return (try? BankCache.packs(resources: resources)) ?? [:]
+    }()
+
+    private func open(_ link: String) {
+        guard let url = URL(string: link), NSWorkspace.shared.open(url) else {
+            studio.problem = "无法打开下载链接，请在浏览器中访问 PianoLog 发布页。\n\(Self.release)"
+            return
+        }
+    }
+
+    private func choices(_ tones: [PianoTone]) -> some View {
+        ForEach(tones) { tone in
+            if let pack = Self.packs[tone.resource] {
+                let name = tone == .concert ? "Yamaha C5（标准与柔和）" : tone.title
+                let size = String(format: "%.1f MB", Double(pack.size) / 1_000_000)
+                let status = tone.available ? "  ·  已安装" : ""
+                Button("\(name)  ·  \(size)\(status)") {
+                    open("\(Self.release)/download/v1.4.0/\(pack.filename)")
+                }
+            }
+        }
+    }
+
+    var body: some View {
+        if !Self.packs.isEmpty {
+            Section("三角钢琴") { choices([.concert, .steinway, .kawai, .headroom]) }
+            Section("立式钢琴") { choices([.knight, .uprightY]) }
+            Divider()
+        }
+        Button("查看发布页与安装说明…") { open("\(Self.release)/tag/v1.4.0") }
+    }
+}
+
 struct ToneMenu: View {
     @ObservedObject var studio: Studio
     var arrows = false
     private static let grands: [PianoTone] = [.concert, .soft, .steinway, .kawai, .headroom]
     private static let uprights: [PianoTone] = [.knight, .uprightY]
-    private static let available = (grands + uprights + [.system]).filter(\.available)
+    private static var available: [PianoTone] { PianoTone.allCases.filter(\.available) }
 
     private func options(_ tones: [PianoTone]) -> some View {
         ForEach(tones) { tone in
-            let name = tone.available ? tone.title : "\(tone.title)（不可用）"
             Button { studio.selectTone(tone) } label: {
-                if tone == studio.tone { Label(name, systemImage:"checkmark") }
-                else { Text(name) }
-            }.disabled(!tone.available)
+                if tone == studio.tone { Label(tone.title, systemImage:"checkmark") }
+                else { Text(tone.title) }
+            }
         }
     }
 
     private var picker: some View {
         Menu {
             if Self.grands.contains(where: { $0.available }) {
-                Section("三角钢琴") { options(Self.grands) }
+                Section("三角钢琴") { options(Self.grands.filter(\.available)) }
             }
             if Self.uprights.contains(where: { $0.available }) {
-                Section("立式钢琴") { options(Self.uprights) }
+                Section("立式钢琴") { options(Self.uprights.filter(\.available)) }
             }
-            Section("系统") { options([.system]) }
+            if PianoTone.system.available { Section("系统") { options([.system]) } }
+            Divider()
+            Menu("下载音色包") { PackChoices(studio: studio) }
+            Button("导入音色包…") { studio.importPackPanel() }
         } label: {
             Text(studio.tone.title).font(.system(size:13,weight:.semibold)).lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
         .menuStyle(.borderlessButton).tint(Ink.paper)
         .accessibilityLabel("钢琴音色").accessibilityValue(studio.tone.title)
-        .help(studio.canSelectTone ? "播放中可切换音色，WAV 使用当前音色" : "录音和文件处理结束后可切换音色")
+        .help(studio.canSelectTone ? "下载、导入或切换钢琴音色，WAV 使用当前音色" : "录音和文件处理结束后可切换音色")
     }
 
     private func step(_ direction: Int) -> some View {
@@ -306,7 +347,16 @@ struct LibraryPane: View {
                     .frame(width:108,height:94).shadow(color:.black.opacity(0.45),radius:5,y:4)
                 ToneMenu(studio:studio,arrows:true).padding(.horizontal,8)
                 Text(studio.tone.subtitle).font(.system(size:11)).foregroundStyle(Ink.body)
-                    .lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal,10).padding(.bottom,8)
+                    .lineLimit(1).minimumScaleFactor(0.8).padding(.horizontal,10)
+                HStack(spacing:8) {
+                    Menu { PackChoices(studio: studio) } label: {
+                        Label("下载音色包", systemImage:"icloud.and.arrow.down")
+                    }.quietMenu().help("选择要下载的钢琴，使用浏览器下载")
+                    EdgeLine(vertical:true).frame(height:12)
+                    Button("导入音色包…") { studio.importPackPanel() }
+                        .buttonStyle(.plain).help("选择已下载的 .pianopack 文件")
+                }.font(.system(size:11.5, weight:.medium)).foregroundStyle(Ink.gold).tint(Ink.gold)
+                    .disabled(!studio.canSelectTone).padding(.top,4).padding(.bottom,8)
             }.frame(maxWidth:.infinity).padding(.top,9)
             .background(RadialGradient(colors:[Color(0x515357),Color(0x27282B)],center:.center,startRadius:0,endRadius:135))
             EdgeLine()

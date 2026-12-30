@@ -296,7 +296,11 @@ struct StudioView: View {
         .overlay(alignment:.bottom) {
             if let notice = studio.message {
                 HStack(spacing:10) {
-                    Image(systemName:"checkmark.circle.fill").foregroundStyle(Ink.mint)
+                    if notice.hasPrefix("已") {
+                        Image(systemName:"checkmark.circle.fill").foregroundStyle(Ink.mint)
+                    } else {
+                        Image(systemName:"info.circle.fill").foregroundStyle(Ink.gold)
+                    }
                     Text(notice).font(.system(size:13,weight:.medium))
                     if !studio.lastExport.isEmpty && notice.hasPrefix("已导出") {
                         Button("在访达中显示") { NSWorkspace.shared.activateFileViewerSelecting(studio.lastExport) }
@@ -315,6 +319,11 @@ struct StudioView: View {
                         if let progress = studio.exportProgress {
                             Text("正在导出  \(Int(progress*100))%").font(.headline)
                             ProgressView(value:progress).tint(Ink.gold)
+                        } else if let progress = studio.packProgress {
+                            Text("正在导入音色包  \(Int(progress.fraction * 100))%")
+                                .font(.headline).monospacedDigit()
+                            ProgressView(value: progress.fraction).tint(Ink.gold)
+                            Text(progress.detail).foregroundStyle(Ink.body).monospacedDigit()
                         } else { Text("正在读取 MIDI…"); ProgressView().controlSize(.small) }
                     }.padding(26).frame(width:300).background(RoundedRectangle(cornerRadius:14).fill(Ink.panel))
                 }
@@ -357,7 +366,7 @@ struct QuickGuide: View {
         VStack(alignment:.leading,spacing:20) {
             Text("用 PianoLog 录下演奏").font(.title2).bold()
             section("cable.connector","连接电钢琴","用数据线连接琴的 USB TO HOST 口和 Mac，在轨道上方的 MIDI 输入选择琴名。蓝牙 MIDI 请先在“音频 MIDI 设置”中连接。弹一个音，检查键盘和力度条是否响应。")
-            section("headphones","选择钢琴音色","点琴名选音色。播放时可用左侧琴名两边的箭头切换比较。弹琴时打开监听可从 Mac 听到选中的音色，听电钢琴自带扬声器时可关闭监听。")
+            section("headphones","选择钢琴音色","点琴名选「下载音色包」，挑一架琴。下载后双击 .pianopack 或选「导入音色包」。播放时用琴名两侧的箭头切换比较。打开监听可从 Mac 听到琴声。")
             section("record.circle","按 R 录音","弹出第一个音后开始计时，按 R 或空格结束并自动保存。没接琴时选电脑键盘，用 A S D F G H J K 弹白键，W E T Y U 弹黑键，按住 Shift 延音。")
             section("metronome.fill","节拍和编辑","点顶部速度数字设置 BPM。B 开关节拍器，C 切换整段循环。点卷帘里的音符即可修改音高或力度，保存副本后可继续编辑。")
             section("play.fill","回听和导出","空格播放或暂停，点击时间轴定位。WAV 使用当前钢琴音色，监听音量不影响导出。MIDI 保留可编辑的演奏数据，无法录下琴内音色。")

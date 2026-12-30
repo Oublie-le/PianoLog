@@ -56,6 +56,7 @@ final class Studio: ObservableObject {
     @Published var message: String?
     @Published var problem: String?
     @Published var exportProgress: Double?
+    @Published private(set) var packProgress: (fraction: Double, detail: String)?
     @Published var importing = false
     @Published var showArchive = false
     @Published var showHelp = false
@@ -92,14 +93,14 @@ final class Studio: ObservableObject {
     private(set) var position = 0.0
     var isPlaying: Bool { mode == .playing }
     var capturing: Bool { mode == .armed || mode == .recording }
-    var busy: Bool { importing || exportProgress != nil }
+    var busy: Bool { importing || exportProgress != nil || packProgress != nil }
     var canSelectTone: Bool { !capturing && !busy }
     var inputName: String { sources.first(where: { $0.id == selected })?.name ?? "电脑键盘" }
     var unsaved: Bool { lastSaveFailed.contains(take.id) }
     var isSaving: Bool { awaitingWrite.contains(take.id) }
     var activeTakes: [Take] { library.filter { $0.archived == showArchive } }
     var canType: Bool { selected == nil && !isPlaying && !busy && !renaming && !showHelp }
-    var blocked: Bool { busy || renaming || showHelp || NSApp.modalWindow != nil || window?.attachedSheet != nil }
+    var blocked: Bool { busy || renaming || showHelp || NSApp?.modalWindow != nil || window?.attachedSheet != nil }
 
     init(store: TakeStore = TakeStore()) {
         self.store = store
@@ -552,6 +553,77 @@ final class Studio: ObservableObject {
 }
 
 extension Studio {
+    func importPackPanel() {
+        guard !blocked && !capturing else { return }
+        let panel = NSOpenPanel()
+        panel.title = "导入音色包"
+        panel.message = "选择下载的 PianoLog 音色包（.pianopack），可一次选择多个。"
+        panel.prompt = "导入"
+        panel.allowedContentTypes = [UTType(filenameExtension: "pianopack") ?? .data]
+        panel.allowsMultipleSelection = true
+        guard panel.runModal() == .OK else { return }
+        importPacks(panel.urls)
+    }
+
+    // The file menu and Finder share one serial import path. Each pack commits
+    // independently, so a bad file does not roll back the rest of a selection.
+    func importPacks(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        guard !capturing && !blocked else {
+            notify(capturing ? "请停止录音后再导入音色包" : "请完成当前操作后再导入音色包")
+            return
+        }
+        guard let resources = Bundle.main.resourceURL else {
+            problem = "找不到钢琴音色清单，请重新下载 PianoLog。"
+            return
+        }
+        if isPlaying { pause() } else { resetSound() }
+        message = nil
+        packProgress = (0, "正在检查音色包…")
+        io.async { [weak self] in
+            var installed = [PianoTone]()
+            var failures = [String]()
+            for (index, url) in urls.enumerated() {
+                do {
+                    var lastPercent = -1
+                    let bank = try BankCache.install(pack: url, resources: resources,
+                                                     destination: PianoTone.installedDirectory) { fraction, name in
+                        let total = (Double(index) + fraction) / Double(urls.count)
+                        let percent = Int(total * 100)
+                        guard percent != lastPercent else { return }
+                        lastPercent = percent
+                        let label = PianoTone.allCases.first { $0.resource == name }?.title ?? name
+                        let detail = urls.count > 1 ? "\(index + 1) / \(urls.count)   \(label)" : label
+                        DispatchQueue.main.async {
+                            self?.packProgress = (total, detail)
+                        }
+                    }
+                    if let tone = PianoTone.allCases.first(where: { $0.resource == bank }) {
+                        installed.append(tone)
+                    }
+                } catch {
+                    failures.append("\(url.lastPathComponent)\n\(error.localizedDescription)")
+                }
+            }
+            DispatchQueue.main.async { [installed, failures] in
+                guard let self else { return }
+                PianoTone.reload()
+                self.packProgress = nil
+                if let last = installed.last {
+                    self.selectTone(last)
+                    if self.tone == last {
+                        self.notify("已导入 \(installed.count) 个音色包，当前使用 \(last.title)")
+                    }
+                }
+                if !failures.isEmpty {
+                    let summary = "\(failures.count) 个音色包导入失败"
+                    let detail = failures.prefix(4).joined(separator: "\n\n")
+                    self.problem = [self.problem, summary, detail].compactMap { $0 }.joined(separator: "\n\n")
+                }
+            }
+        }
+    }
+
     func importPanel() {
         guard !blocked && !capturing else { return }
         if isPlaying { pause() }

@@ -1,0 +1,32 @@
+{
+  "Headroom": {
+    "filename": "PianoLog-Yamaha-C3.pianopack",
+    "sha256": "53b0f40faa44210f1bcd4a68e6567301760379159565e9c0f87df9b52d17c60d",
+    "size": 156192200
+  },
+  "Kawai": {
+    "filename": "PianoLog-Kawai.pianopack",
+    "sha256": "8fe8863970c9a6a43527d8244989704b872bc4bc0b3f47222b72697bb9f58bb8",
+    "size": 44541017
+  },
+  "Knight": {
+    "filename": "PianoLog-Knight-Upright.pianopack",
+    "sha256": "7efa3eb16065c6c200c737c02d59d8b6927da7e3783d35c3137fc458161a2213",
+    "size": 163626436
+  },
+  "Salamander": {
+    "filename": "PianoLog-Yamaha-C5.pianopack",
+    "sha256": "003457ab2a9ee3e021c386b8a2fb570778fc797669f0c8ceb2997fa518918ef2",
+    "size": 742665358
+  },
+  "Steinway": {
+    "filename": "PianoLog-Steinway-B.pianopack",
+    "sha256": "7c9a8b47395e878fb8ec7d34cc120347897921e9f1962d1367c3aabfa11cf815",
+    "size": 195662206
+  },
+  "UprightY": {
+    "filename": "PianoLog-Yamaha-Upright.pianopack",
+    "sha256": "addcd948ecd3ea6ed34de9c85bd3aaad6faa894d53761f1fabce05b07583a56e",
+    "size": 42121253
+  }
+}

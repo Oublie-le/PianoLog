@@ -4,6 +4,20 @@ import AppKit
 final class Application: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private lazy var studio = Studio()
     private var window: StudioWindow?
+    private var pendingPacks: [URL] = []
+
+    // Finder can send an open event before the studio window has been created.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        let packs = urls.filter { $0.isFileURL && $0.pathExtension.lowercased() == "pianopack" }
+        guard !packs.isEmpty else { return }
+        if let window {
+            window.makeKeyAndOrderFront(nil)
+            studio.importPacks(packs)
+        } else {
+            pendingPacks.append(contentsOf: packs)
+        }
+    }
+
     static func main() {
         let app = NSApplication.shared
         let delegate = Application()
@@ -31,6 +45,10 @@ final class Application: NSObject, NSApplicationDelegate, NSWindowDelegate {
         w.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps:true)
         studio.start(w)
+        if !pendingPacks.isEmpty {
+            studio.importPacks(pendingPacks)
+            pendingPacks = []
+        }
         if let issue { studio.problem = [studio.problem, issue].compactMap { $0 }.joined(separator:"\n") }
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication) -> Bool { true }
@@ -44,6 +62,7 @@ final class Application: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationWillTerminate(_ notification:Notification) { if window != nil { studio.shutdown() } }
 
     @objc private func importItem() { studio.importPanel() }
+    @objc private func importPackItem() { studio.importPackPanel() }
     @objc private func exportItem() { studio.exportPanel(.both) }
     @objc private func renameItem() { if !studio.blocked { studio.beginRename() } }
     @objc private func guide() { if !studio.blocked { studio.help() } }
@@ -63,6 +82,7 @@ final class Application: NSObject, NSApplicationDelegate, NSWindowDelegate {
         app.addItem(withTitle:"退出 PianoLog",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         let file = menu("文件")
         file.addItem(withTitle:"导入 MIDI…",action:#selector(importItem),keyEquivalent:"o").target = self
+        file.addItem(withTitle:"导入音色包…",action:#selector(importPackItem),keyEquivalent:"").target = self
         file.addItem(withTitle:"导出 MIDI 和 WAV…",action:#selector(exportItem),keyEquivalent:"e").target = self
         file.addItem(withTitle:"重命名录音…",action:#selector(renameItem),keyEquivalent:"l").target = self
         file.addItem(.separator())

@@ -18,9 +18,8 @@ esac
 res="$app/Contents/Resources"
 mkdir -p "$app/Contents/MacOS" "$res"
 cp Resources/Info.plist "$app/Contents/"
-cp Resources/{AppIcon.icns,Mark.png,Grand.png,Piano-Credits.txt,Salamander-Credits.txt} "$res/"
+cp Resources/{Banks.json,Packs.json,AppIcon.icns,Mark.png,Grand.png,Piano-Credits.txt,Salamander-Credits.txt} "$res/"
 if [[ "$mode" == full ]]; then
-    cp Resources/Banks.json "$res/"
     # Copy exactly the files listed in the manifest. Never bundle a user's
     # entire library, its extra files or symbolic links.
     python3 - "$pianos" "$res/Pianos" <<'PY'

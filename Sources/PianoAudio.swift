@@ -29,7 +29,7 @@ enum PianoTone: String, CaseIterable, Identifiable {
         case .system: return "macOS · Acoustic Grand"
         }
     }
-    private var resource: String {
+    var resource: String {
         switch self {
         case .concert, .soft: return "Salamander"
         case .steinway: return "Steinway"
@@ -56,32 +56,56 @@ enum PianoTone: String, CaseIterable, Identifiable {
     var upright: Bool { self == .knight || self == .uprightY }
     static let systemURL = URL(fileURLWithPath:
         "/System/Library/Components/CoreAudio.component/Contents/Resources/gs_instruments.dls")
+    // Only a full build ships the FLAC directory. Both editions ship manifests.
     static let cacheDirectory: URL? = {
-        guard Bundle.main.url(forResource:"Banks", withExtension:"json") != nil else { return nil }
-        return FileManager.default.urls(for:.cachesDirectory, in:.userDomainMask).first?
-            .appendingPathComponent("studio.pianolog.recorder/Banks-1.3", isDirectory:true)
+        guard let resources = Bundle.main.resourceURL,
+              FileManager.default.fileExists(atPath: resources.appendingPathComponent("Pianos").path),
+              Bundle.main.url(forResource: "Banks", withExtension: "json") != nil else { return nil }
+        return URL.cachesDirectory.appendingPathComponent("studio.pianolog.recorder/Banks-1.3", isDirectory: true)
     }()
-    private static let paths: [PianoTone:URL] = {
-        var result=[PianoTone:URL]()
-        for tone in PianoTone.allCases {
-            var url: URL?
+
+    // A downloaded pack can be discarded once installed. Keep its decoded bank
+    // in Application Support so system cache eviction won't remove the instrument.
+    static let installedDirectory: URL = {
+        if let cacheDirectory { return cacheDirectory }
+        if Bundle.main.bundleIdentifier == nil,
+           let path = ProcessInfo.processInfo.environment["PIANOLOG_INSTRUMENTS"] {
+            return URL(fileURLWithPath: path, isDirectory: true)
+        }
+        return URL.applicationSupportDirectory.appendingPathComponent("PianoLog/Banks-1", isDirectory: true)
+    }()
+
+    private static func discover() -> [PianoTone: URL] {
+        var result = [PianoTone: URL]()
+        let cli = Bundle.main.bundleIdentifier == nil
+        let env = ProcessInfo.processInfo.environment
+        for tone in Self.allCases {
+            let file = tone.resource + ".bank"
+            let location: URL
             if tone == .system {
-                url = Self.systemURL
-            } else if let packaged = Bundle.main.url(forResource:tone.resource,withExtension:"bank") {
-                url = packaged
-            } else if let cache = Self.cacheDirectory {
-                url = cache.appendingPathComponent(tone.resource + ".bank")
-            } else if Bundle.main.bundleIdentifier == nil,
-                      let path = ProcessInfo.processInfo.environment["PIANOLOG_BANK"] {
-                let base = URL(fileURLWithPath:path)
-                url = tone.resource == "Salamander" ? base :
-                    base.deletingLastPathComponent().appendingPathComponent(tone.resource + ".bank")
-            }
-            if let url, FileManager.default.isReadableFile(atPath:url.path) { result[tone]=url }
+                location = systemURL
+            } else if let bundled = Bundle.main.url(forResource: tone.resource, withExtension: "bank") {
+                location = bundled
+            } else if cli, let path = env["PIANOLOG_BANK"] {
+                let base = URL(fileURLWithPath: path)
+                location = tone.resource == "Salamander" ? base : base.deletingLastPathComponent().appendingPathComponent(file)
+            } else if !cli || env["PIANOLOG_INSTRUMENTS"] != nil {
+                location = installedDirectory.appendingPathComponent(file)
+            } else { continue }
+            if FileManager.default.isReadableFile(atPath: location.path) { result[tone] = location }
         }
         return result
-    }()
-    var url: URL? { Self.paths[self] }
+    }
+
+    // Refresh after installs. The picker and the offline exporter may look up
+    // instruments on different queues. The audio callback never consults paths.
+    private static let pathLock = NSLock()
+    private static var paths = discover()
+    static func reload() {
+        let refreshed = discover()
+        pathLock.withLock { paths = refreshed }
+    }
+    var url: URL? { Self.pathLock.withLock { Self.paths[self] } }
     var available: Bool { url != nil }
     static var preferred: Self { PianoTone.concert.available ? .concert : .system }
 }
