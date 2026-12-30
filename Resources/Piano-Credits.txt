@@ -1,0 +1,33 @@
+PianoLog 1.3 · 新增钢琴音色及授权
+
+Headroom Piano · Yamaha C3
+Recorded by Bengt Nilsson. SFZ version by kinwie.
+https://github.com/sfzinstruments/BengtNilsson.HeadroomPiano
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+PianoLog adapts the Headroom Piano NoFX mapping, converts the stereo samples
+to a local PCM bank and mixes Close and Decca Tree recordings. Playback
+applies a velocity curve, fixed level compensation, room reverb and limiting.
+No endorsement by the creators or the manufacturer is implied.
+本应用根据 Headroom Piano 无效果器版本的映射，转换、混合近距离和
+Decca Tree 两组录音，并调整力度响应、增益、混响和限幅。请保留署名。
+
+Versilian Community Sample Library · VCSL Keys
+Versilian Studios LLC. SFZ mappings by Peter Eastman.
+https://versilian-studios.com/vcsl-keys/
+https://versilian-studios.com/vcsl/
+CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Steinway B 1895 · Grand Piano, S Model B 1895
+Kawai 三角 · Grand Piano, K
+Knight 立式 · Upright Piano, Knight
+Yamaha 立式 · Upright Piano, Y (VS Upright No. 1)
+原始录音转为本地立体声采样库，保留原采样率与分区调律，采用独立的
+播放包络、增益补偿和空间处理。Knight 保留延音踏板控制，省略独立的
+踏板机械噪音。Yamaha 立式采用两轮击弦与松键采样，个别松键区复用
+单一采样或选用原三轮中的前两轮。
+
+Yamaha C5 两种预设的来源和许可见 Salamander-Credits.txt。
+系统三角钢琴调用 macOS 所附音色库。以上说明仅针对乐器采样。

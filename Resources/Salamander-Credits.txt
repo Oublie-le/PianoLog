@@ -1,0 +1,27 @@
+PianoLog · Yamaha C5 三角钢琴采样
+
+Salamander Grand Piano v3
+钢琴录音与采样由 Alexander Holm 制作。
+原始采样 https://archive.org/details/SalamanderGrandPianoV3
+FLAC 版本与 SFZ 映射 https://github.com/sfzinstruments/SalamanderGrandPiano
+感谢 kinwie 整理 SFZ 映射、Markus Fiedler 提供调律方案、Jeff Learman 提供起音偏移设置。
+
+PianoLog 从上述版本选用 480 个主音、46 个琴弦共鸣及 88 个松键采样。
+打包工具把 48 kHz 立体声采样无损解码为交错的 32 位浮点 PCM，
+保留原始波形与音量。主音的建议播放起点在原映射基础上提前约 2 毫秒。
+播放器使用独立的采样映射、力度响应和衰减处理。
+
+采样及相关映射使用知识共享署名 3.0 未本地化版本许可。
+https://creativecommons.org/licenses/by/3.0/
+转载音色库时请保留署名、来源、许可链接与改编说明。
+
+Salamander Grand Piano v3 by Alexander Holm, licensed under CC BY 3.0 Unported.
+SFZ version by kinwie, with retuning data by Markus Fiedler and sample offset
+settings by Jeff Learman. PianoLog adapted this material into its own bank
+and playback mapping. The bank contains 480 notes, 46 string resonances and
+88 hammer releases. All samples are decoded at their original sample rate
+into interleaved stereo Float32. Note start settings include up to 2 ms of
+additional lead-in. The original sample data has not been normalized.
+No endorsement by the creators or the piano manufacturer is implied.
+
+https://creativecommons.org/licenses/by/3.0/legalcode
